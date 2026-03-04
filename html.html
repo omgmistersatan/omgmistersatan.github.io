@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NoteHub Pro - Seu Segundo Cérebro</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:        #0f1117;
+      --surface:   #1a1d27;
+      --card:      #22263a;
+      --border:    #2e3350;
+      --accent:    #6c63ff;
+      --accent2:   #4f9cf9;
+      --danger:    #e05a5a;
+      --text:      #e8eaf2;
+      --muted:     #7a7f9a;
+      --radius:    14px;
+      --shadow:    0 8px 32px rgba(0,0,0,.45);
+    }
+    html, body { height: 100%; font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); }
+
+    /* ── Screens ── */
+    .screen { display: none; min-height: 100vh; }
+    .screen.active { display: flex; }
+
+    /* ══════════════════════════ LOGIN SCREEN ══════════════════════════ */
+    #loginScreen {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, #1e1640 0%, var(--bg) 70%);
+    }
+    .login-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 48px 40px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .login-logo {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      font-size: 1.5rem; font-weight: 700; color: var(--accent); margin-bottom: 8px;
+    }
+    .login-logo svg { width: 36px; height: 36px; }
+    .login-subtitle { color: var(--muted); font-size: .9rem; margin-bottom: 36px; }
+    .btn-google {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      width: 100%; padding: 13px 20px;
+      background: #fff; color: #1f1f1f; border: none;
+      border-radius: 10px; font-size: .95rem; font-weight: 600;
+      cursor: pointer; transition: box-shadow .2s, transform .15s;
+    }
+    .btn-google:hover { box-shadow: 0 4px 20px rgba(255,255,255,.15); transform: translateY(-1px); }
+    .btn-google img { width: 20px; height: 20px; }
+
+    /* ══════════════════════════ TOP BAR ══════════════════════════ */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; height: 56px;
+      background: rgba(26,29,39,.88); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1rem; color: var(--accent); }
+    .topbar-logo svg { width: 24px; height: 24px; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .topbar-page { font-size: .85rem; color: var(--muted); }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%; object-fit: cover;
+      border: 2px solid var(--accent); background: var(--card);
+    }
+    .btn-logout {
+      font-size: .82rem; padding: 6px 14px; border-radius: 8px;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); cursor: pointer; transition: all .2s;
+    }
+    .btn-logout:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* ══════════════════════════ HUB SCREEN ══════════════════════════ */
+    #hubScreen { flex-direction: column; padding-top: 72px; }
+    .hub-container { padding: 24px; max-width: 760px; margin: 0 auto; width: 100%; }
+    .hub-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 24px; }
+
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 32px; }
+    .btn-action {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 14px 20px; border-radius: var(--radius);
+      font-size: .9rem; font-weight: 600; cursor: pointer;
+      border: none; transition: all .2s;
+    }
+    .btn-action.primary { background: var(--accent); color: #fff; }
+    .btn-action.primary:hover { background: #7d75ff; transform: translateY(-1px); }
+    .btn-action.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .btn-action.secondary:hover { border-color: var(--accent2); color: var(--accent2); transform: translateY(-1px); }
+
+    /* ── Notes list ── */
+    .section-label { font-size: .75rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--muted); margin-bottom: 12px; }
+    .notes-list { display: flex; flex-direction: column; gap: 10px; }
+    .note-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 18px; display: flex; align-items: center; gap: 14px;
+      cursor: pointer; transition: border-color .2s, background .2s;
+    }
+    .note-item:hover { border-color: var(--accent); background: var(--card); }
+    .note-icon { width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(108,99,255,.15); flex-shrink: 0; }
+    .note-icon.map { background: rgba(79,156,249,.15); }
+    .note-info { flex: 1; min-width: 0; }
+    .note-name { font-size: .92rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .note-date { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+    .note-delete {
+      width: 30px; height: 30px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      background: transparent; border: none; cursor: pointer;
+      color: var(--muted); transition: all .2s; flex-shrink: 0;
+    }
+    .note-delete:hover { background: rgba(224,90,90,.15); color: var(--danger); }
+    .empty-state { text-align: center; padding: 48px 20px; color: var(--muted); }
+    .empty-state svg { width: 48px; height: 48px; margin-bottom: 12px; opacity: .35; }
+
+    /* ══════════════════════════ TEXT EDITOR SCREEN ══════════════════════════ */
+    #editorScreen { flex-direction: column; padding-top: 56px; height: 100vh; }
+    .editor-topbar {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 20px; border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .editor-title-input {
+      flex: 1; background: transparent; border: none; outline: none;
+      font-size: 1.1rem; font-weight: 600; color: var(--text);
+      font-family: 'Inter', sans-serif;
+    }
+    .editor-title-input::placeholder { color: var(--muted); }
+    .editor-body {
+      flex: 1; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .editor-textarea {
+      flex: 1; resize: none; border: none; outline: none;
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', sans-serif; font-size: .95rem; line-height: 1.7;
+      padding: 24px; width: 100%;
+    }
+    .editor-footer {
+      display: flex; justify-content: flex-end; gap: 10px;
+      padding: 12px 20px; border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .btn-sm {
+      padding: 9px 20px; border-radius: 9px; font-size: .88rem;
+      font-weight: 600; cursor: pointer; border: none; transition: all .2s;
+    }
+    .btn-sm.save { background: var(--accent); color: #fff; }
+    .btn-sm.save:hover { background: #7d75ff; }
+    .btn-sm.back { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm.back:hover { border-color: var(--muted); }
+
+    /* ══════════════════════════ MIND MAP SCREEN ══════════════════════════ */
+    #mindmapScreen { flex-direction: column; padding-top: 56px; height: 100vh; }
+    .mindmap-topbar {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 20px; border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .mindmap-title-input {
+      flex: 1; background: transparent; border: none; outline: none;
+      font-size: 1.1rem; font-weight: 600; color: var(--text);
+      font-family: 'Inter', sans-serif;
+    }
+    .mindmap-title-input::placeholder { color: var(--muted); }
+    .mindmap-body { flex: 1; overflow: hidden; position: relative; }
+    #mindmapCanvas { width: 100%; height: 100%; display: block; cursor: default; }
+    .mindmap-sidebar {
+      position: absolute; top: 16px; right: 16px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; width: 220px;
+      box-shadow: var(--shadow);
+    }
+    .sidebar-label { font-size: .75rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--muted); margin-bottom: 10px; }
+    .topic-input {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 9px 12px;
+      font-family: 'Inter', sans-serif; font-size: .88rem;
+      outline: none; transition: border-color .2s;
+    }
+    .topic-input:focus { border-color: var(--accent); }
+    .btn-add-topic {
+      margin-top: 8px; width: 100%; padding: 9px; border-radius: 8px;
+      background: var(--accent); color: #fff; border: none;
+      font-size: .88rem; font-weight: 600; cursor: pointer; transition: background .2s;
+    }
+    .btn-add-topic:hover { background: #7d75ff; }
+    .mindmap-footer {
+      display: flex; justify-content: flex-end; gap: 10px;
+      padding: 12px 20px; border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    /* ══════════════════════════ MODAL ══════════════════════════ */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,.6); backdrop-filter: blur(4px);
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 32px; max-width: 360px; width: 90%;
+      box-shadow: var(--shadow); text-align: center;
+    }
+    .modal-icon {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: rgba(224,90,90,.15); display: flex;
+      align-items: center; justify-content: center; margin: 0 auto 16px;
+    }
+    .modal-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    .modal-sub { font-size: .88rem; color: var(--muted); margin-bottom: 24px; }
+    .modal-actions { display: flex; gap: 10px; justify-content: center; }
+    .btn-modal {
+      padding: 10px 24px; border-radius: 9px; font-size: .9rem;
+      font-weight: 600; cursor: pointer; border: none; transition: all .2s;
+    }
+    .btn-modal.cancel { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .btn-modal.cancel:hover { border-color: var(--muted); }
+    .btn-modal.danger { background: var(--danger); color: #fff; }
+    .btn-modal.danger:hover { background: #c94e4e; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 12px 24px; border-radius: 10px; font-size: .88rem;
+      box-shadow: var(--shadow); z-index: 300; transition: transform .35s cubic-bezier(.17,.67,.29,1.18);
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 520px) {
+      .action-row { grid-template-columns: 1fr; }
+      .mindmap-sidebar { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════ LOGIN SCREEN ════════════════════ -->
+<div id="loginScreen" class="screen active">
+  <div class="login-card">
+    <div class="login-logo">
+      <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="36" height="36" rx="10" fill="#6c63ff"/>
+        <rect x="9" y="10" width="18" height="2.5" rx="1.25" fill="white"/>
+        <rect x="9" y="16.75" width="14" height="2.5" rx="1.25" fill="white"/>
+        <rect x="9" y="23.5" width="10" height="2.5" rx="1.25" fill="white"/>
+      </svg>
+      NoteHub
+    </div>
+    <p class="login-subtitle">Sua central de ideias inteligente.</p>
+    <button class="btn-google" onclick="signInWithGoogle()">
+      <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" />
+      Entrar com Google
+    </button>
+  </div>
+</div>
+
+<!-- ════════════════════ HUB SCREEN ════════════════════ -->
+<div id="hubScreen" class="screen">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-logo">
+      <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="36" height="36" rx="10" fill="#6c63ff"/>
+        <rect x="9" y="10" width="18" height="2.5" rx="1.25" fill="white"/>
+        <rect x="9" y="16.75" width="14" height="2.5" rx="1.25" fill="white"/>
+        <rect x="9" y="23.5" width="10" height="2.5" rx="1.25" fill="white"/>
+      </svg>
+      NoteHub
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-page">Meu Hub</span>
+      <img id="userAvatar" class="avatar" src="" alt="avatar" onerror="this.style.display='none'" />
+      <button class="btn-logout" onclick="signOut()">Sair</button>
+    </div>
+  </div>
+  <!-- Content -->
+  <div class="hub-container">
+    <h1 class="hub-title">Meu Hub</h1>
+    <div class="action-row">
+      <button class="btn-action primary" onclick="openNewNote()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        Novo Texto
+      </button>
+      <button class="btn-action secondary" onclick="openNewMindMap()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="3"/><circle cx="3" cy="6" r="2"/><circle cx="21" cy="6" r="2"/>
+          <circle cx="3" cy="18" r="2"/><circle cx="21" cy="18" r="2"/>
+          <line x1="12" y1="9" x2="3" y2="7"/><line x1="12" y1="9" x2="21" y2="7"/>
+          <line x1="12" y1="15" x2="3" y2="17"/><line x1="12" y1="15" x2="21" y2="17"/>
+        </svg>
+        Novo Mapa Mental
+      </button>
+    </div>
+    <p class="section-label">Suas notas</p>
+    <div id="notesList" class="notes-list">
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M9 12h6M9 16h4M5 3h14a2 2 0 0 1 2 2v16l-4-2-4 2-4-2-4 2V5a2 2 0 0 1 2-2z"/>
+        </svg>
+        <p>Nenhuma nota ainda.<br/>Crie sua primeira nota acima!</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ TEXT EDITOR SCREEN ════════════════════ -->
+<div id="editorScreen" class="screen">
+  <div class="topbar">
+    <div class="topbar-logo">
+      <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="36" height="36" rx="10" fill="#6c63ff"/>
+        <rect x="9" y="10" width="18" height="2.5" rx="1.25" fill="white"/>
+        <rect x="9" y="16.75" width="14" height="2.5" rx="1.25" fill="white"/>
+        <rect x="9" y="23.5" width="10" height="2.5" rx="1.25" fill="white"/>
+      </svg>
+      NoteHub
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-page">Editor de Texto</span>
+    </div>
+  </div>
+  <div class="editor-topbar">
+    <input id="editorTitle" class="editor-title-input" type="text" placeholder="Título da nota..." />
+  </div>
+  <div class="editor-body">
+    <textarea id="editorContent" class="editor-textarea" placeholder="Comece a escrever..."></textarea>
+  </div>
+  <div class="editor-footer">
+    <button class="btn-sm back" onclick="goHub()">Voltar</button>
+    <button class="btn-sm save" onclick="saveNote()">Salvar</button>
+  </div>
+</div>
+
+<!-- ════════════════════ MIND MAP SCREEN ════════════════════ -->
+<div id="mindmapScreen" class="screen">
+  <div class="topbar">
+    <div class="topbar-logo">
+      <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="36" height="36" rx="10" fill="#6c63ff"/>
+        <rect x="9" y="10" width="18" height="2.5" rx="1.25" fill="white"/>
+        <rect x="9" y="16.75" width="14" height="2.5" rx="1.25" fill="white"/>
+        <rect x="9" y="23.5" width="10" height="2.5" rx="1.25" fill="white"/>
+      </svg>
+      NoteHub
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-page">Mapa Mental</span>
+    </div>
+  </div>
+  <div class="mindmap-topbar">
+    <input id="mindmapTitle" class="mindmap-title-input" type="text" placeholder="Título do mapa..." />
+  </div>
+  <div class="mindmap-body">
+    <canvas id="mindmapCanvas"></canvas>
+    <div class="mindmap-sidebar">
+      <p class="sidebar-label">Tópico</p>
+      <input id="topicInput" class="topic-input" type="text" placeholder="Nome do tópico..." />
+      <button class="btn-add-topic" onclick="addTopic()">+ Adicionar</button>
+    </div>
+  </div>
+  <div class="mindmap-footer">
+    <button class="btn-sm back" onclick="goHub()">Sair</button>
+    <button class="btn-sm save" onclick="saveMindMap()">Salvar</button>
+  </div>
+</div>
+
+<!-- ════════════════════ DELETE MODAL ════════════════════ -->
+<div id="deleteModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e05a5a" stroke-width="2.2">
+        <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
+        <path d="M10 11v6"/><path d="M14 11v6"/>
+        <path d="M9 6V4h6v2"/>
+      </svg>
+    </div>
+    <h3 class="modal-title">Confirmar Exclusão</h3>
+    <p class="modal-sub">Tem certeza que deseja excluir esta nota?<br/>Esta ação não pode ser desfeita.</p>
+    <div class="modal-actions">
+      <button class="btn-modal cancel" onclick="closeDeleteModal()">Cancelar</button>
+      <button class="btn-modal danger" onclick="confirmDelete()">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ TOAST ════════════════════ -->
+<div id="toast" class="toast"></div>
+
+<!-- ════════════════════ FIREBASE SDK ════════════════════ -->
+<!-- NOTE: Replace the firebaseConfig below with your own project config -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut as fbSignOut }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getFirestore, collection, doc, addDoc, getDocs, deleteDoc, setDoc, query, where, orderBy, serverTimestamp }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  // ── CONFIGURE YOUR FIREBASE PROJECT HERE ──────────────────────────
+  const firebaseConfig = {
+    apiKey:            "AIzaSyAFClsWXM0XB6nCEXDwpRTcJxhaYWN2188",
+    authDomain:        "test-e319e.firebaseapp.com",
+    projectId:         "test-e319e",
+    storageBucket:     "test-e319e.firebasestorage.app",
+    messagingSenderId: "502913097489",
+    appId:             "1:502913097489:web:e81685e94430186996f6b0"
+  };
+  // ──────────────────────────────────────────────────────────────────
+
+  const app  = initializeApp(firebaseConfig, "notehub-pro");
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+  const provider = new GoogleAuthProvider();
+
+  let currentUser = null;
+  let notes = [];                  // { id, title, type, content, topics, updatedAt }
+  let editingId  = null;
+  let deletingId = null;
+  let mmTopics   = [];             // mind-map topics for current session
+
+  /* ─── Auth ─── */
+  window.signInWithGoogle = async () => {
+    try { await signInWithPopup(auth, provider); }
+    catch (e) { showToast("Erro ao entrar: " + e.message); }
+  };
+
+  window.signOut = async () => {
+    await fbSignOut(auth);
+  };
+
+  onAuthStateChanged(auth, user => {
+    currentUser = user;
+    if (user) {
+      const av = document.getElementById("userAvatar");
+      if (user.photoURL) { av.src = user.photoURL; av.style.display = "block"; }
+      showScreen("hubScreen");
+      loadNotes();
+    } else {
+      showScreen("loginScreen");
+    }
+  });
+
+  /* ─── Screens ─── */
+  window.showScreen = (id) => {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+  };
+  window.goHub = () => { showScreen("hubScreen"); loadNotes(); };
+
+  /* ─── Notes ─── */
+  async function loadNotes() {
+    if (!currentUser) return;
+    const q = query(collection(db, "notes"), where("uid", "==", currentUser.uid));
+    const snap = await getDocs(q);
+    notes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    notes.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
+    renderNotes();
+  }
+
+  function renderNotes() {
+    const list = document.getElementById("notesList");
+    if (!notes.length) {
+      list.innerHTML = `<div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M9 12h6M9 16h4M5 3h14a2 2 0 0 1 2 2v16l-4-2-4 2-4-2-4 2V5a2 2 0 0 1 2-2z"/>
+        </svg>
+        <p>Nenhuma nota ainda.<br/>Crie sua primeira nota acima!</p>
+      </div>`;
+      return;
+    }
+    list.innerHTML = notes.map(n => `
+      <div class="note-item" onclick="openNote('${n.id}')">
+        <div class="note-icon ${n.type === 'mindmap' ? 'map' : ''}">
+          ${n.type === 'mindmap'
+            ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4f9cf9" stroke-width="2">
+                <circle cx="12" cy="12" r="3"/><circle cx="3" cy="6" r="2"/><circle cx="21" cy="6" r="2"/>
+                <circle cx="3" cy="18" r="2"/><circle cx="21" cy="18" r="2"/>
+                <line x1="12" y1="9" x2="3" y2="7"/><line x1="12" y1="9" x2="21" y2="7"/>
+                <line x1="12" y1="15" x2="3" y2="17"/><line x1="12" y1="15" x2="21" y2="17"/>
+               </svg>`
+            : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6c63ff" stroke-width="2">
+                <path d="M9 12h6M9 16h4M5 3h14a2 2 0 0 1 2 2v16l-4-2-4 2-4-2-4 2V5a2 2 0 0 1 2-2z"/>
+               </svg>`}
+        </div>
+        <div class="note-info">
+          <div class="note-name">${escHtml(n.title || 'Sem título')}</div>
+          <div class="note-date">${n.type === 'mindmap' ? 'Mapa Mental' : 'Texto'} · ${formatDate(n.updatedAt)}</div>
+        </div>
+        <button class="note-delete" onclick="event.stopPropagation(); openDeleteModal('${n.id}')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
+            <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
+          </svg>
+        </button>
+      </div>`).join('');
+  }
+
+  window.openNote = (id) => {
+    const n = notes.find(x => x.id === id);
+    if (!n) return;
+    editingId = id;
+    if (n.type === 'mindmap') {
+      document.getElementById("mindmapTitle").value = n.title || '';
+      mmTopics = n.topics ? [...n.topics] : [];
+      showScreen("mindmapScreen");
+      requestAnimationFrame(drawMindMap);
+    } else {
+      document.getElementById("editorTitle").value   = n.title   || '';
+      document.getElementById("editorContent").value = n.content || '';
+      showScreen("editorScreen");
+    }
+  };
+
+  window.openNewNote = () => {
+    editingId = null;
+    document.getElementById("editorTitle").value   = '';
+    document.getElementById("editorContent").value = '';
+    showScreen("editorScreen");
+  };
+
+  window.openNewMindMap = () => {
+    editingId = null;
+    mmTopics  = [];
+    document.getElementById("mindmapTitle").value = '';
+    document.getElementById("topicInput").value   = '';
+    showScreen("mindmapScreen");
+    requestAnimationFrame(drawMindMap);
+  };
+
+  window.saveNote = async () => {
+    if (!currentUser) return;
+    const title   = document.getElementById("editorTitle").value.trim() || 'Sem título';
+    const content = document.getElementById("editorContent").value;
+    const data = { uid: currentUser.uid, type: 'text', title, content, updatedAt: serverTimestamp() };
+    try {
+      if (editingId) { await setDoc(doc(db, "notes", editingId), data); }
+      else { await addDoc(collection(db, "notes"), data); }
+      showToast("Nota salva!");
+      goHub();
+    } catch (e) { showToast("Erro ao salvar: " + e.message); }
+  };
+
+  window.saveMindMap = async () => {
+    if (!currentUser) return;
+    const title = document.getElementById("mindmapTitle").value.trim() || 'Sem título';
+    const data = { uid: currentUser.uid, type: 'mindmap', title, topics: mmTopics, updatedAt: serverTimestamp() };
+    try {
+      if (editingId) { await setDoc(doc(db, "notes", editingId), data); }
+      else { await addDoc(collection(db, "notes"), data); }
+      showToast("Mapa salvo!");
+      goHub();
+    } catch (e) { showToast("Erro ao salvar: " + e.message); }
+  };
+
+  /* ─── Delete ─── */
+  window.openDeleteModal = (id) => {
+    deletingId = id;
+    document.getElementById("deleteModal").classList.add("open");
+  };
+  window.closeDeleteModal = () => {
+    deletingId = null;
+    document.getElementById("deleteModal").classList.remove("open");
+  };
+  window.confirmDelete = async () => {
+    if (!deletingId) return;
+    try {
+      await deleteDoc(doc(db, "notes", deletingId));
+      closeDeleteModal();
+      showToast("Nota excluída.");
+      loadNotes();
+    } catch (e) { showToast("Erro: " + e.message); }
+  };
+
+  /* ─── Mind Map Canvas ─── */
+  window.addTopic = () => {
+    const inp = document.getElementById("topicInput");
+    const val = inp.value.trim();
+    if (!val) return;
+    mmTopics.push(val);
+    inp.value = '';
+    drawMindMap();
+  };
+  document.getElementById("topicInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") window.addTopic();
+  });
+
+  function drawMindMap() {
+    const canvas = document.getElementById("mindmapCanvas");
+    const parent = canvas.parentElement;
+    canvas.width  = parent.clientWidth;
+    canvas.height = parent.clientHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const cx = canvas.width  / 2;
+    const cy = canvas.height / 2;
+    const title = document.getElementById("mindmapTitle").value || 'Mapa Mental';
+
+    /* center node */
+    drawNode(ctx, cx, cy, title, "#6c63ff", "#fff", 70, 20);
+
+    if (!mmTopics.length) return;
+
+    const angleStep = (2 * Math.PI) / mmTopics.length;
+    const radius = Math.min(cx, cy) * 0.55;
+
+    mmTopics.forEach((t, i) => {
+      const angle = i * angleStep - Math.PI / 2;
+      const nx = cx + Math.cos(angle) * radius;
+      const ny = cy + Math.sin(angle) * radius;
+
+      /* line */
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(nx, ny);
+      ctx.strokeStyle = "#2e3350";
+      ctx.lineWidth   = 2;
+      ctx.stroke();
+
+      /* node */
+      drawNode(ctx, nx, ny, t, "#22263a", "#e8eaf2", 54, 16, "#2e3350");
+    });
+  }
+
+  function drawNode(ctx, x, y, label, fill, textColor, w, h, stroke) {
+    const r = h;
+    ctx.beginPath();
+    ctx.moveTo(x - w + r, y - h);
+    ctx.lineTo(x + w - r,  y - h);
+    ctx.arcTo(x + w, y - h, x + w, y - h + r, r);
+    ctx.lineTo(x + w,  y + h - r);
+    ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x - w + r,  y + h);
+    ctx.arcTo(x - w, y + h, x - w, y + h - r, r);
+    ctx.lineTo(x - w, y - h + r);
+    ctx.arcTo(x - w, y - h, x - w + r, y - h, r);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+
+    ctx.fillStyle   = textColor;
+    ctx.font        = "600 13px Inter, sans-serif";
+    ctx.textAlign   = "center";
+    ctx.textBaseline= "middle";
+    /* truncate long labels */
+    const max = w * 2 - 12;
+    let text = label;
+    ctx.font = "600 13px Inter, sans-serif";
+    while (ctx.measureText(text).width > max && text.length > 3) {
+      text = text.slice(0, -4) + "…";
+    }
+    ctx.fillText(text, x, y);
+  }
+
+  window.addEventListener("resize", drawMindMap);
+
+  /* ─── Helpers ─── */
+  window.showToast = (msg) => {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2600);
+  };
+
+  function escHtml(str) {
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function formatDate(ts) {
+    if (!ts) return '';
+    const d = new Date(ts.seconds * 1000);
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+</script>
+</body>
+</html>
